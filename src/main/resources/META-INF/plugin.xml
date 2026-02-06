@@ -1,0 +1,80 @@
+<idea-plugin>
+    <id>com.github.dcracauer.spicedbplugin</id>
+    <name>SpiceDB Schema</name>
+    <vendor>dcracauer</vendor>
+    <description><![CDATA[
+        SpiceDB schema language support for .zed files.
+        <br/>
+        Features:
+        <ul>
+            <li>Syntax highlighting with customizable colors</li>
+            <li>Code formatting</li>
+            <li>Validation via SpiceDB LSP server</li>
+            <li>Brace matching and commenting</li>
+        </ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.ultimate</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <!-- File Type -->
+        <fileType name="SpiceDB File"
+                  implementationClass="com.github.dcracauer.spicedbplugin.SpiceDbFileType"
+                  fieldName="INSTANCE"
+                  language="SpiceDB"
+                  extensions="zed"/>
+
+        <!-- Parser -->
+        <lang.parserDefinition
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.parser.SpiceDbParserDefinition"/>
+
+        <!-- Syntax Highlighting -->
+        <lang.syntaxHighlighterFactory
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.highlighting.SpiceDbSyntaxHighlighterFactory"/>
+
+        <!-- Color Settings -->
+        <colorSettingsPage
+                implementation="com.github.dcracauer.spicedbplugin.highlighting.SpiceDbColorSettingsPage"/>
+
+        <!-- Formatter -->
+        <lang.formatter
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.formatter.SpiceDbFormattingModelBuilder"/>
+
+        <!-- Annotator -->
+        <annotator
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.annotator.SpiceDbAnnotator"/>
+
+        <!-- Commenter -->
+        <lang.commenter
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.commenter.SpiceDbCommenter"/>
+
+        <!-- Brace Matcher -->
+        <lang.braceMatcher
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.bracematcher.SpiceDbBraceMatcher"/>
+
+        <!-- Code Completion -->
+        <completion.contributor
+                language="SpiceDB"
+                implementationClass="com.github.dcracauer.spicedbplugin.completion.SpiceDbCompletionContributor"/>
+
+        <!-- Settings -->
+        <applicationConfigurable
+                parentId="tools"
+                instance="com.github.dcracauer.spicedbplugin.settings.SpiceDbSettingsConfigurable"
+                id="com.github.dcracauer.spicedbplugin.settings.SpiceDbSettingsConfigurable"
+                displayName="SpiceDB"/>
+        <applicationService
+                serviceImplementation="com.github.dcracauer.spicedbplugin.settings.SpiceDbSettings"/>
+
+        <!-- LSP Server Support -->
+        <platform.lsp.serverSupportProvider
+                implementation="com.github.dcracauer.spicedbplugin.lsp.SpiceDbLspServerSupportProvider"/>
+    </extensions>
+</idea-plugin>

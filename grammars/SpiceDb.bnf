@@ -1,0 +1,133 @@
+{
+    parserClass="com.github.dcracauer.spicedbplugin.parser.SpiceDbParser"
+    extends="com.intellij.extapi.psi.ASTWrapperPsiElement"
+
+    psiClassPrefix="SpiceDb"
+    psiImplClassSuffix="Impl"
+    psiPackage="com.github.dcracauer.spicedbplugin.psi"
+    psiImplPackage="com.github.dcracauer.spicedbplugin.psi.impl"
+
+    elementTypeHolderClass="com.github.dcracauer.spicedbplugin.psi.SpiceDbTypes"
+    elementTypeClass="com.github.dcracauer.spicedbplugin.psi.SpiceDbElementType"
+    tokenTypeClass="com.github.dcracauer.spicedbplugin.psi.SpiceDbTokenType"
+
+    tokens = [
+        DEFINITION_KEYWORD = 'definition'
+        CAVEAT_KEYWORD     = 'caveat'
+        RELATION_KEYWORD   = 'relation'
+        PERMISSION_KEYWORD = 'permission'
+        NIL_KEYWORD        = 'nil'
+        WITH_KEYWORD       = 'with'
+        IMPORT_KEYWORD     = 'import'
+        PARTIAL_KEYWORD    = 'partial'
+
+        LBRACE    = '{'
+        RBRACE    = '}'
+        LPAREN    = '('
+        RPAREN    = ')'
+        PIPE      = '|'
+        PLUS      = '+'
+        MINUS     = '-'
+        AMPERSAND = '&'
+        ARROW     = '->'
+        HASH      = '#'
+        EQUALS    = '='
+        COLON     = ':'
+        STAR      = '*'
+        COMMA     = ','
+        SLASH     = '/'
+        ELLIPSIS  = '...'
+        DOT       = '.'
+
+        LINE_COMMENT   = 'regexp://[^\r\n]*'
+        BLOCK_COMMENT  = 'regexp:/\*([^*]|\*+[^*/])*\*+/'
+        DOC_COMMENT    = 'regexp:/\*\*([^*]|\*+[^*/])*\*+/'
+        STRING_LITERAL = "regexp:\"([^\"\\\n]|\\.)*\""
+        IDENTIFIER     = 'regexp:[a-z_][a-z0-9_]*'
+        NUMBER         = 'regexp:[0-9]+'
+    ]
+}
+
+// Root rule
+schemaFile ::= schema_item*
+
+// Top-level items
+private schema_item ::= (import_statement
+                        | definition_block
+                        | caveat_block
+                        | partial_block)
+                        { recoverWhile = schema_item_recover }
+
+private schema_item_recover ::= !(DEFINITION_KEYWORD | CAVEAT_KEYWORD | IMPORT_KEYWORD | PARTIAL_KEYWORD)
+
+// Import statement
+import_statement ::= IMPORT_KEYWORD STRING_LITERAL
+
+// Definition block
+definition_block ::= DEFINITION_KEYWORD type_path LBRACE definition_body RBRACE
+
+// Type path: possibly namespaced  e.g. "myns/document" or just "document"
+type_path ::= IDENTIFIER (SLASH IDENTIFIER)*
+
+// Definition body
+definition_body ::= definition_member*
+
+private definition_member ::= (relation_declaration
+                              | permission_declaration
+                              | partial_reference)
+                              { recoverWhile = definition_member_recover }
+
+private definition_member_recover ::= !(RELATION_KEYWORD | PERMISSION_KEYWORD | RBRACE | ELLIPSIS)
+
+// Relation declaration
+relation_declaration ::= RELATION_KEYWORD IDENTIFIER COLON type_expression_list
+
+// Pipe-separated type expressions
+type_expression_list ::= type_expression (PIPE type_expression)*
+
+// Individual type expression: user | user:* | group#member | user with someCaveat
+type_expression ::= type_ref [COLON STAR] [HASH IDENTIFIER] [WITH_KEYWORD IDENTIFIER]
+
+// Type reference (possibly namespaced)
+type_ref ::= IDENTIFIER (SLASH IDENTIFIER)*
+
+// Permission declaration
+permission_declaration ::= PERMISSION_KEYWORD IDENTIFIER EQUALS permission_expression
+
+// Permission expression: terms joined by + - &
+permission_expression ::= permission_term ((PLUS | MINUS | AMPERSAND) permission_term)*
+
+private permission_term ::= NIL_KEYWORD
+                           | LPAREN permission_expression RPAREN
+                           | permission_member
+
+// Permission member: identifier, possibly with arrow or dot suffix
+permission_member ::= IDENTIFIER [permission_suffix]
+
+permission_suffix ::= ARROW IDENTIFIER
+                    | DOT IDENTIFIER LPAREN IDENTIFIER RPAREN
+
+// Caveat block
+caveat_block ::= CAVEAT_KEYWORD IDENTIFIER LPAREN caveat_param_list RPAREN LBRACE caveat_body RBRACE
+
+caveat_param_list ::= caveat_param (COMMA caveat_param)*
+
+caveat_param ::= IDENTIFIER caveat_type_expr
+
+// Caveat type expression: supports generic types like list<string>, map<string>
+caveat_type_expr ::= IDENTIFIER [IDENTIFIER] [IDENTIFIER]
+
+// Caveat body: opaque token sequence (no full CEL parser)
+caveat_body ::= caveat_body_token*
+
+private caveat_body_token ::= IDENTIFIER | NUMBER | STRING_LITERAL
+                             | LPAREN | RPAREN | DOT | COMMA | STAR
+                             | PLUS | MINUS | AMPERSAND | PIPE
+                             | EQUALS | COLON | HASH | SLASH
+                             | LBRACE | RBRACE
+
+// Partial block (composable schemas)
+partial_block ::= PARTIAL_KEYWORD IDENTIFIER LBRACE definition_body RBRACE
+
+// Partial reference (spread operator)
+partial_reference ::= ELLIPSIS IDENTIFIER

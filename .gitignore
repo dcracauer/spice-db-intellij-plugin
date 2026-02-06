@@ -1,0 +1,17 @@
+# Gradle
+.gradle/
+build/
+
+#kotlin
+.kotlin/
+
+# Generated source files (regenerated from grammars/)
+src/main/gen/
+
+# IntelliJ IDEA
+.idea/
+.intellijPlatform/
+*.iml
+
+# OS files
+.DS_Store
